@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#071419">
+    <meta name="description" content="A cyber-themed 2D vault game with movement, obstacles, timers, guards, and Caesar cipher puzzles.">
+    <title>Encryption Vault | Cyber Puzzle Game</title>
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true"><span></span></div>
+          <div>
+            <p class="eyebrow">SECURITY NODE</p>
+            <h1>ENCRYPTION <em>VAULT</em></h1>
+          </div>
+        </div>
+        <div class="status" role="status" aria-live="polite">
+          <span class="status-dot"></span>
+          <span id="statusText">SYSTEM ACTIVE</span>
+        </div>
+      </header>
+
+      <section class="mission-row" aria-label="Mission information">
+        <article class="mission-card">
+          <span>OBJECTIVE</span>
+          <strong id="objectiveText">GUIDED ROUTE · SOLVE &amp; EXTRACT</strong>
+        </article>
+        <div class="stat">
+          <span>LEVEL</span>
+          <strong id="levelValue">01</strong>
+        </div>
+        <div class="stat">
+          <span>DATA SCORE</span>
+          <strong id="scoreValue">0000</strong>
+        </div>
+        <div class="stat">
+          <span>UPLINKS</span>
+          <strong id="livesValue">3</strong>
+        </div>
+        <div class="stat">
+          <span>PUZZLE SCORE</span>
+          <strong id="puzzleScoreValue">0000</strong>
+        </div>
+        <div class="stat timer-stat" id="timerStat">
+          <span>TIME LEFT</span>
+          <strong id="timerValue">05:00</strong>
+        </div>
+      </section>
+
+      <section class="game-layout">
+        <aside class="side-panel" aria-label="Encryption progress">
+          <div class="panel-heading">
+            <span>DECRYPTION</span>
+            <b id="keyCount">0/3</b>
+          </div>
+          <div class="key-slots" id="keySlots" aria-label="Encryption keys"></div>
+          <div class="divider"></div>
+          <div class="resource-panel" aria-label="Mission resources">
+            <div>
+              <span>FILES LEFT</span>
+              <strong id="filesRemainingValue">3</strong>
+            </div>
+            <div>
+              <span>UPLINKS</span>
+              <strong id="uplinksRemainingValue">3</strong>
+            </div>
+          </div>
+          <div class="attempt-panel" aria-label="Puzzle attempts">
+            <span>PUZZLE ATTEMPTS</span>
+            <strong id="puzzleAttemptsValue">3 / 3</strong>
+            <div class="attempt-pips" id="attemptPips" aria-hidden="true"></div>
+          </div>
+          <div class="intel">
+            <span>THREAT STATUS</span>
+            <div class="threat-meter" aria-label="Threat level">
+              <i></i><i></i><i></i><i></i><i></i>
+            </div>
+          </div>
+          <p class="warning" id="warningText">GUIDED ROUTE ACTIVE</p>
+        </aside>
+
+        <div class="arena-frame">
+          <canvas id="gameCanvas" width="720" height="480" tabindex="0" aria-label="Encryption Vault game arena"></canvas>
+          <div class="scanline" aria-hidden="true"></div>
+          <div class="overlay" id="gameOverlay">
+            <div class="overlay-card">
+                <p id="overlayEyebrow">GUIDED LEVEL // EASY MODE</p>
+                <h2 id="overlayTitle">ENTER THE VAULT</h2>
+                <p id="overlayMessage">Recover the encrypted keys and breach the data core without alerting the guards.</p>
+                <div class="instruction-panel" id="instructionPanel">
+                  <article>
+                    <span class="instruction-icon key-icon" aria-hidden="true">◆</span>
+                    <div>
+                      <strong>COLLECT</strong>
+                      <small>Gather every data key</small>
+                    </div>
+                  </article>
+                  <article>
+                    <span class="instruction-icon guard-icon" aria-hidden="true">▲</span>
+                    <div>
+                      <strong>EVADE</strong>
+                      <small>Stay clear of security guards</small>
+                    </div>
+                  </article>
+                  <article>
+                    <span class="instruction-icon exit-icon" aria-hidden="true">◎</span>
+                    <div>
+                      <strong>EXTRACT</strong>
+                      <small>Reach the unlocked exit</small>
+                    </div>
+                  </article>
+                </div>
+                <div class="intro-controls" aria-label="Movement and pulse controls">
+                  <span><b>WASD</b> / <b>ARROWS</b> MOVE</span>
+                  <span><b>SPACE</b> PULSE</span>
+                </div>
+                <form class="cipher-panel" id="cipherPanel" hidden>
+                  <div class="cipher-heading">
+                    <span id="cipherMode">DECRYPTION PUZZLE</span>
+                    <b id="cipherShift">SHIFT +3</b>
+                  </div>
+                  <div class="cipher-value" id="cipherValue" aria-live="polite">KHOOR</div>
+                  <label for="cipherAnswer">Decoded answer</label>
+                  <input id="cipherAnswer" name="cipherAnswer" type="text" maxlength="24" autocomplete="off" spellcheck="false" required aria-describedby="cipherFeedback">
+                  <p class="cipher-feedback" id="cipherFeedback" role="status" aria-live="polite"></p>
+                  <button type="submit" class="cipher-submit">UNLOCK FILE</button>
+                </form>
+                <button id="startButton" type="button">START GAME</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="controls" aria-label="Game controls">
+        <div class="control-group">
+          <span class="control-label">MOVE</span>
+          <div class="key-grid" aria-hidden="true">
+            <kbd class="up">W</kbd><kbd class="left">A</kbd><kbd class="down">S</kbd><kbd class="right">D</kbd>
+          </div>
+        </div>
+        <div class="control-group">
+          <span class="control-label">PULSE</span>
+          <kbd class="wide">SPACE</kbd>
+        </div>
+        <div class="control-group">
+          <span class="control-label">ACTIVATE</span>
+          <kbd>E</kbd>
+        </div>
+        <button id="resetButton" class="reset-button" type="button" aria-label="Restart the entire game">RESTART GAME</button>
+      </footer>
+
+      <nav class="touch-controls" aria-label="Touch game controls">
+        <button type="button" data-direction="up" aria-label="Move up">W</button>
+        <button type="button" data-direction="left" aria-label="Move left">A</button>
+        <button type="button" data-direction="down" aria-label="Move down">S</button>
+        <button type="button" data-direction="right" aria-label="Move right">D</button>
+        <button type="button" id="pulseButton" class="pulse-button" aria-label="Activate pulse">PULSE</button>
+      </nav>
+    </main>
+    <script src="./game.js"></script>
+  </body>
+</html>
