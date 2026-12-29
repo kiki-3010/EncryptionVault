@@ -54,6 +54,7 @@ let score = 0;
 let puzzleScore = 0;
 let puzzleStreak = 0;
 let puzzleAttempts = 0;
+const PUZZLE_MAX_ATTEMPTS = 3;
 let running = false;
 const LEVEL_TIME_SECONDS = 300;
 const LEVEL_TWO_TIME_SECONDS = 240;
@@ -93,6 +94,21 @@ function normalizeCipherAnswer(value) {
 function getCipherExpectedAnswer(puzzle) {
   if (puzzle.mode === 'decrypt') return normalizeCipherAnswer(puzzle.plaintext);
   return normalizeCipherAnswer(caesarCipher(puzzle.plaintext, puzzle.shift, 1));
+}
+
+function updatePuzzleAttemptDisplay(file = activeCipherFile) {
+  const attemptsUsed = file?.attemptsUsed || 0;
+  const remaining = Math.max(0, PUZZLE_MAX_ATTEMPTS - attemptsUsed);
+  const value = document.getElementById('puzzleAttemptsValue');
+  const pips = document.getElementById('attemptPips');
+  if (value) value.textContent = `${remaining} / ${PUZZLE_MAX_ATTEMPTS}`;
+  if (!pips) return;
+  pips.innerHTML = '';
+  for (let index = 0; index < PUZZLE_MAX_ATTEMPTS; index += 1) {
+    const pip = document.createElement('i');
+    if (index >= remaining) pip.className = 'used';
+    pips.appendChild(pip);
+  }
 }
 
 function scoreSolvedPuzzle(puzzle) {
@@ -140,6 +156,8 @@ function loadLevel() {
           y,
           puzzle: availablePuzzles[encryptedFiles.length % availablePuzzles.length],
           solved: false,
+          attemptsUsed: 0,
+          locked: false,
         });
         grid[y][x] = '.';
       } else if (grid[y][x] === 'O') {
@@ -193,6 +211,7 @@ function showOverlay(eyebrow, title, message, button) {
 }
 
 function showCipherPuzzle(file) {
+  if (file.locked) return;
   activeCipherFile = file;
   running = false;
   movementKeys.clear();
@@ -226,6 +245,7 @@ function showCipherPuzzle(file) {
   cipherPanel.hidden = false;
   startButton.hidden = true;
   overlay.classList.remove('hidden');
+  updatePuzzleAttemptDisplay(file);
   document.getElementById('cipherAnswer').focus();
 }
 
@@ -243,6 +263,12 @@ function updateHud() {
   document.getElementById('levelValue').textContent = String(level + 1).padStart(2, '0');
   document.getElementById('scoreValue').textContent = String(score).padStart(4, '0');
   document.getElementById('livesValue').textContent = String(lives);
+  const uplinksRemaining = document.getElementById('uplinksRemainingValue');
+  if (uplinksRemaining) uplinksRemaining.textContent = String(lives);
+  const filesRemaining = document.getElementById('filesRemainingValue');
+  if (filesRemaining) filesRemaining.textContent =
+    String(Math.max(0, encryptedFiles.length - collectedFiles));
+  updatePuzzleAttemptDisplay();
   document.getElementById('puzzleScoreValue').textContent = String(puzzleScore).padStart(4, '0');
   updateTimerDisplay();
   document.getElementById('keyCount').textContent = `${collected}/${keys.length}`;
@@ -406,7 +432,7 @@ function collectKey() {
 
 function collectEncryptedFile() {
   const fileIndex = encryptedFiles.findIndex((file) => {
-    if (file.collected) return false;
+    if (file.collected || file.locked) return false;
     const fileX = file.x * TILE + TILE / 2;
     const fileY = file.y * TILE + TILE / 2;
     const deltaX = player.px - fileX;
@@ -858,9 +884,38 @@ document.getElementById('cipherPanel').addEventListener('submit', (event) => {
   const feedback = document.getElementById('cipherFeedback');
   if (answer !== expected) {
     puzzleAttempts += 1;
+    activeCipherFile.attemptsUsed += 1;
     puzzleStreak = 0;
-    feedback.textContent = 'ACCESS DENIED — TRY AGAIN';
+    const attemptsLeft = PUZZLE_MAX_ATTEMPTS - activeCipherFile.attemptsUsed;
+    feedback.textContent = attemptsLeft > 0
+      ? `ACCESS DENIED — ${attemptsLeft} ATTEMPT${attemptsLeft === 1 ? '' : 'S'} LEFT`
+      : 'PUZZLE LOCKED — NO ATTEMPTS REMAIN';
     feedback.className = 'cipher-feedback error';
+    updatePuzzleAttemptDisplay(activeCipherFile);
+    if (attemptsLeft <= 0) {
+      activeCipherFile.locked = true;
+      lives = Math.max(0, lives - 1);
+      updateHud();
+      document.getElementById('cipherAnswer').disabled = true;
+      setTimeout(() => {
+        document.getElementById('cipherPanel').hidden = true;
+        startButton.hidden = false;
+        overlay.classList.add('hidden');
+        document.getElementById('cipherAnswer').disabled = false;
+        activeCipherFile = null;
+        if (lives <= 0) {
+          running = false;
+          showOverlay('CONNECTION LOST', 'UPLINK FAILED', 'No uplinks remain after repeated puzzle failures.', 'RETRY');
+        } else {
+          running = true;
+          movementKeys.clear();
+          canvas.focus();
+          lastTime = performance.now();
+          requestAnimationFrame(loop);
+        }
+      }, 900);
+      return;
+    }
     document.getElementById('cipherAnswer').select();
     return;
   }
