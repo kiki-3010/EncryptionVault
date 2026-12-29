@@ -848,18 +848,39 @@ function drawPlayer() {
 }
 
 const keyDirections = {
-  ArrowUp: [0, -1], w: [0, -1], W: [0, -1],
-  ArrowDown: [0, 1], s: [0, 1], S: [0, 1],
-  ArrowLeft: [-1, 0], a: [-1, 0], A: [-1, 0],
-  ArrowRight: [1, 0], d: [1, 0], D: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  w: [0, -1],
+  s: [0, 1],
+  a: [-1, 0],
+  d: [1, 0],
 };
 
 window.addEventListener('keydown', (event) => {
+  const target = event.target;
+  const isTyping =
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    target?.isContentEditable;
+
+  if (isTyping) {
+    movementKeys.clear();
+    return;
+  }
+
+  if (!running) {
+    movementKeys.clear();
+    return;
+  }
+
   if (event.key.toLowerCase() === 'e') {
     event.preventDefault();
     activateNearbySwitch();
   }
-  const direction = keyDirections[event.key];
+  const key = event.key.toLowerCase();
+  const direction = keyDirections[key] || keyDirections[event.key];
   if (direction) {
     event.preventDefault();
     const action = direction[0] < 0 ? 'left' : direction[0] > 0 ? 'right' : direction[1] < 0 ? 'up' : 'down';
@@ -875,7 +896,15 @@ window.addEventListener('keydown', (event) => {
 });
 
 window.addEventListener('keyup', (event) => {
-  const direction = keyDirections[event.key];
+  const target = event.target;
+  const isTyping =
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    target?.isContentEditable;
+  if (isTyping) return;
+
+  const key = event.key.toLowerCase();
+  const direction = keyDirections[key] || keyDirections[event.key];
   if (!direction) return;
   event.preventDefault();
   const action = direction[0] < 0 ? 'left' : direction[0] > 0 ? 'right' : direction[1] < 0 ? 'up' : 'down';
@@ -946,6 +975,7 @@ document.getElementById('cipherPanel').addEventListener('submit', (event) => {
         document.getElementById('cipherPanel').hidden = true;
         startButton.hidden = false;
         overlay.classList.add('hidden');
+        document.getElementById('cipherAnswer').blur();
         document.getElementById('cipherAnswer').disabled = false;
         activeCipherFile = null;
         if (lives <= 0) {
@@ -981,6 +1011,7 @@ document.getElementById('cipherPanel').addEventListener('submit', (event) => {
   document.getElementById('cipherPanel').hidden = true;
   startButton.hidden = false;
   overlay.classList.add('hidden');
+  document.getElementById('cipherAnswer').blur();
   activeCipherFile = null;
   running = true;
   movementKeys.clear();
