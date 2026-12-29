@@ -25,14 +25,14 @@ const maps = [
   ],
   [
     '###############',
-    '#P....#.......#',
-    '#.##..#..###..#',
-    '#.#K..F...#...#',
-    '#.#.#######.#.#',
-    '#...G.....#...#',
-    '###.#####.#.#.#',
-    '#F.....#...#K.#',
-    '#...G..#...E..#',
+    '#P..O....F....#',
+    '#.###.#####...#',
+    '#...#K....G.###',
+    '###.#.###.O...#',
+    '#F..#...#.....#',
+    '#.######.###..#',
+    '#G...F....K...#',
+    '#.###.##O.E...#',
     '###############',
   ],
 ];
@@ -54,6 +54,7 @@ let puzzleStreak = 0;
 let puzzleAttempts = 0;
 let running = false;
 const LEVEL_TIME_SECONDS = 300;
+const LEVEL_TWO_TIME_SECONDS = 240;
 let timeRemainingSeconds = LEVEL_TIME_SECONDS;
 let timerExpired = false;
 let pulse = 0;
@@ -67,6 +68,9 @@ let activeCipherFile = null;
 const cipherPuzzles = [
   { mode: 'decrypt', shift: 3, plaintext: 'HELLO', value: 'KHOOR' },
   { mode: 'decrypt', shift: 3, plaintext: 'VAULT', value: 'YDXOW' },
+  { mode: 'decrypt', shift: 5, plaintext: 'SHIELD', value: 'XMNJQN' },
+  { mode: 'encrypt', shift: 7, plaintext: 'CIPHER', value: 'JPWOLY' },
+  { mode: 'encrypt', shift: 5, plaintext: 'ACCESS', value: 'FHJJXX' },
 ];
 
 function caesarCipher(text, shift, direction) {
@@ -124,10 +128,13 @@ function loadLevel() {
         keys.push({ x, y });
         grid[y][x] = '.';
       } else if (grid[y][x] === 'F') {
+        const availablePuzzles = level === 0
+          ? cipherPuzzles.slice(0, 2)
+          : cipherPuzzles.slice(2);
         encryptedFiles.push({
           x,
           y,
-          puzzle: cipherPuzzles[encryptedFiles.length % cipherPuzzles.length],
+          puzzle: availablePuzzles[encryptedFiles.length % availablePuzzles.length],
           solved: false,
         });
         grid[y][x] = '.';
@@ -230,7 +237,9 @@ function updateHud() {
   updateTimerDisplay();
   document.getElementById('keyCount').textContent = `${collected}/${keys.length}`;
   document.getElementById('objectiveText').textContent =
-    `GUIDED: ${encryptedFiles.length - collectedFiles} FILES · ${keys.length - collected} KEY`;
+    level === 0
+      ? `GUIDED: ${encryptedFiles.length - collectedFiles} FILES · ${keys.length - collected} KEY`
+      : `HARD: ${encryptedFiles.length - collectedFiles} FILES · ${keys.length - collected} KEYS`;
   const slots = document.getElementById('keySlots');
   slots.innerHTML = '';
   for (let i = 0; i < keys.length; i += 1) {
@@ -243,7 +252,9 @@ function updateHud() {
 }
 
 function resetTimer() {
-  timeRemainingSeconds = LEVEL_TIME_SECONDS;
+  timeRemainingSeconds = level === 1
+    ? LEVEL_TWO_TIME_SECONDS
+    : LEVEL_TIME_SECONDS;
   timerExpired = false;
   updateTimerDisplay();
 }
@@ -421,7 +432,8 @@ function checkExit() {
 
 function moveGuards() {
   guardTick += 1;
-  if (guardTick % 7 !== 0) return;
+  const guardInterval = level === 1 ? 5 : 7;
+  if (guardTick % guardInterval !== 0) return;
   for (const guard of guards) {
     let nx = guard.x + guard.dx;
     let ny = guard.y + guard.dy;
