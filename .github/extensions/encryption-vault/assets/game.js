@@ -260,6 +260,8 @@ function updatePlayer(deltaSeconds) {
     else break;
   }
 
+  collectEncryptedFile();
+
   const nextTileX = Math.floor(player.px / TILE);
   const nextTileY = Math.floor(player.py / TILE);
   if (player.x !== nextTileX || player.y !== nextTileY) {
@@ -283,12 +285,15 @@ function collectKey() {
 }
 
 function collectEncryptedFile() {
-  const fileIndex = encryptedFiles.findIndex(
-    (file) => file.x === player.x && file.y === player.y && !file.collected,
-  );
+  const fileIndex = encryptedFiles.findIndex((file) => {
+    if (file.collected) return false;
+    const fileX = file.x * TILE + TILE / 2;
+    const fileY = file.y * TILE + TILE / 2;
+    const deltaX = player.px - fileX;
+    const deltaY = player.py - fileY;
+    return Math.hypot(deltaX, deltaY) <= 58;
+  });
   if (fileIndex >= 0) {
-    encryptedFiles[fileIndex].collected = true;
-    updateHud();
     showCipherPuzzle(encryptedFiles[fileIndex]);
   }
 }
@@ -396,6 +401,7 @@ function draw() {
   for (const file of encryptedFiles) {
     if (!file.collected) drawEncryptedFile(file.x, file.y);
   }
+  drawCipherProximityHint();
   for (const obstacle of obstacles) drawObstacle(obstacle.x, obstacle.y);
   for (const guard of guards) drawGuard(guard.x, guard.y);
   drawPlayer();
@@ -464,6 +470,26 @@ function drawEncryptedFile(x, y) {
   ctx.fillRect(-6, -3, 8, 2);
   ctx.fillRect(-6, 2, 12, 2);
   ctx.restore();
+}
+
+function drawCipherProximityHint() {
+  for (const file of encryptedFiles) {
+    if (file.collected) continue;
+    const fileX = file.x * TILE + TILE / 2;
+    const fileY = file.y * TILE + TILE / 2;
+    const distance = Math.hypot(player.px - fileX, player.py - fileY);
+    if (distance > 58) continue;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(fileX, fileY, 30, 0, Math.PI * 2);
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = 'rgba(101, 255, 190, 0.9)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
 }
 
 function drawObstacle(x, y) {
@@ -591,6 +617,7 @@ document.getElementById('cipherPanel').addEventListener('submit', (event) => {
   feedback.textContent = 'KEY ACCEPTED — FILE DECRYPTED';
   feedback.className = 'cipher-feedback success';
   activeCipherFile.solved = true;
+  activeCipherFile.collected = true;
   collectedFiles += 1;
   score += 400;
   updateHud();
