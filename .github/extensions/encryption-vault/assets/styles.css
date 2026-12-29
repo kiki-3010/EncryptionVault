@@ -92,7 +92,7 @@ h1 em { color: var(--cyan); font-style: normal; }
 
 .mission-row {
   display: grid;
-  grid-template-columns: minmax(260px, 1fr) repeat(3, 150px);
+  grid-template-columns: minmax(260px, 1fr) repeat(4, 150px);
   min-height: 66px;
   border: 1px solid var(--line);
   border-top: 0;
@@ -402,7 +402,7 @@ canvas:focus-visible {
   .eyebrow { letter-spacing: 2px; }
   h1 { letter-spacing: 1.5px; }
   .status { font-size: 8px; letter-spacing: 1px; }
-  .mission-row { grid-template-columns: 1fr repeat(3, 75px); }
+  .mission-row { grid-template-columns: 1fr repeat(4, 65px); }
   .mission-card { padding: 10px; }
   .mission-card strong { font-size: 9px; }
   .stat { padding: 8px 4px; }
@@ -439,7 +439,7 @@ canvas:focus-visible {
 
 @media (max-width: 520px) {
   .status { display: none; }
-  .mission-row { grid-template-columns: 1fr repeat(3, 62px); }
+  .mission-row { grid-template-columns: 1fr repeat(4, 58px); }
   .mission-card strong { max-width: 150px; line-height: 1.35; }
   .mission-card span, .stat span { letter-spacing: 1px; }
   .game-layout { gap: 8px; padding-top: 8px; }

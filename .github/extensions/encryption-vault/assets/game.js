@@ -37,6 +37,9 @@ let collected = 0;
 let collectedFiles = 0;
 let lives = 3;
 let score = 0;
+let puzzleScore = 0;
+let puzzleStreak = 0;
+let puzzleAttempts = 0;
 let running = false;
 let pulse = 0;
 let invulnerable = 0;
@@ -71,6 +74,17 @@ function normalizeCipherAnswer(value) {
 function getCipherExpectedAnswer(puzzle) {
   if (puzzle.mode === 'decrypt') return normalizeCipherAnswer(puzzle.plaintext);
   return normalizeCipherAnswer(caesarCipher(puzzle.plaintext, puzzle.shift, 1));
+}
+
+function scoreSolvedPuzzle(puzzle) {
+  puzzleAttempts = 0;
+  puzzleStreak += 1;
+  const basePoints = puzzle.mode === 'decrypt' ? 500 : 600;
+  const streakBonus = Math.min((puzzleStreak - 1) * 100, 300);
+  const points = basePoints + streakBonus;
+  puzzleScore += points;
+  score += points;
+  return { points, streakBonus };
 }
 
 function loadLevel() {
@@ -122,6 +136,9 @@ function resetGame(fullReset = true) {
   if (fullReset) {
     lives = 3;
     score = 0;
+    puzzleScore = 0;
+    puzzleStreak = 0;
+    puzzleAttempts = 0;
   }
   loadLevel();
   running = false;
@@ -194,6 +211,7 @@ function updateHud() {
   document.getElementById('levelValue').textContent = String(level + 1).padStart(2, '0');
   document.getElementById('scoreValue').textContent = String(score).padStart(4, '0');
   document.getElementById('livesValue').textContent = String(lives);
+  document.getElementById('puzzleScoreValue').textContent = String(puzzleScore).padStart(4, '0');
   document.getElementById('keyCount').textContent = `${collected}/${keys.length}`;
   document.getElementById('objectiveText').textContent =
     `RECOVER ${encryptedFiles.length - collectedFiles} FILES & ${keys.length - collected} KEYS`;
@@ -616,18 +634,22 @@ document.getElementById('cipherPanel').addEventListener('submit', (event) => {
 
   const feedback = document.getElementById('cipherFeedback');
   if (answer !== expected) {
+    puzzleAttempts += 1;
+    puzzleStreak = 0;
     feedback.textContent = 'ACCESS DENIED — TRY AGAIN';
     feedback.className = 'cipher-feedback error';
     document.getElementById('cipherAnswer').select();
     return;
   }
 
-  feedback.textContent = 'KEY ACCEPTED — FILE DECRYPTED';
+  const reward = scoreSolvedPuzzle(puzzle);
+  const streakText = puzzleStreak > 1 ? ` | STREAK x${puzzleStreak}` : '';
+  feedback.textContent =
+    `KEY ACCEPTED — +${reward.points} PTS${reward.streakBonus ? ` (+${reward.streakBonus} BONUS)` : ''}${streakText}`;
   feedback.className = 'cipher-feedback success';
   activeCipherFile.solved = true;
   activeCipherFile.collected = true;
   collectedFiles += 1;
-  score += 400;
   updateHud();
 
   document.getElementById('cipherPanel').hidden = true;
