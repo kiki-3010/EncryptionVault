@@ -188,6 +188,19 @@ function resetGame(fullReset = true) {
     puzzleStreak = 0;
     puzzleAttempts = 0;
   }
+  activeCipherFile = null;
+  pulse = 0;
+  invulnerable = 0;
+  lastTime = 0;
+  guardTick = 0;
+  movementKeys.clear();
+  collected = 0;
+  collectedFiles = 0;
+  timerExpired = false;
+  document.getElementById('cipherPanel').hidden = true;
+  document.getElementById('cipherAnswer').disabled = false;
+  document.getElementById('cipherAnswer').value = '';
+  document.getElementById('warningText').textContent = 'GUIDED ROUTE ACTIVE';
   resetTimer();
   loadLevel();
   running = false;
