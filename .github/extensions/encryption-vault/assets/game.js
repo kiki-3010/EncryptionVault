@@ -41,6 +41,9 @@ let puzzleScore = 0;
 let puzzleStreak = 0;
 let puzzleAttempts = 0;
 let running = false;
+const LEVEL_TIME_SECONDS = 180;
+let timeRemainingSeconds = LEVEL_TIME_SECONDS;
+let timerExpired = false;
 let pulse = 0;
 let invulnerable = 0;
 let lastTime = 0;
@@ -140,6 +143,7 @@ function resetGame(fullReset = true) {
     puzzleStreak = 0;
     puzzleAttempts = 0;
   }
+  resetTimer();
   loadLevel();
   running = false;
   showOverlay('MISSION BRIEF // NODE 01', 'ENTER THE VAULT', 'Recover the encrypted keys and breach the data core without alerting the guards.', 'START GAME');
@@ -201,6 +205,7 @@ function showCipherPuzzle(file) {
 function startGame() {
   overlay.classList.add('hidden');
   movementKeys.clear();
+  if (timerExpired) resetTimer();
   running = true;
   canvas.focus();
   lastTime = performance.now();
@@ -212,6 +217,7 @@ function updateHud() {
   document.getElementById('scoreValue').textContent = String(score).padStart(4, '0');
   document.getElementById('livesValue').textContent = String(lives);
   document.getElementById('puzzleScoreValue').textContent = String(puzzleScore).padStart(4, '0');
+  updateTimerDisplay();
   document.getElementById('keyCount').textContent = `${collected}/${keys.length}`;
   document.getElementById('objectiveText').textContent =
     `RECOVER ${encryptedFiles.length - collectedFiles} FILES & ${keys.length - collected} KEYS`;
@@ -224,6 +230,38 @@ function updateHud() {
     slots.appendChild(slot);
   }
   document.getElementById('statusText').textContent = running ? 'SYSTEM ACTIVE' : 'SYSTEM STANDBY';
+}
+
+function resetTimer() {
+  timeRemainingSeconds = LEVEL_TIME_SECONDS;
+  timerExpired = false;
+  updateTimerDisplay();
+}
+
+function updateTimerDisplay() {
+  const timerValue = document.getElementById('timerValue');
+  const timerStat = document.getElementById('timerStat');
+  if (!timerValue || !timerStat) return;
+  const safeSeconds = Math.max(0, Math.ceil(timeRemainingSeconds));
+  const minutes = Math.floor(safeSeconds / 60);
+  const seconds = safeSeconds % 60;
+  timerValue.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  timerStat.classList.toggle('critical', safeSeconds <= 30);
+}
+
+function expireTimer() {
+  if (timerExpired) return;
+  timerExpired = true;
+  running = false;
+  movementKeys.clear();
+  lives = 0;
+  updateHud();
+  showOverlay(
+    'MISSION FAILED',
+    'TIME EXPIRED',
+    'The vault security window closed before extraction.',
+    'RETRY',
+  );
 }
 
 function isOpen(x, y) {
@@ -388,6 +426,14 @@ function loop(time) {
   if (!running) return;
   const delta = time - lastTime;
   lastTime = time;
+  timeRemainingSeconds -= delta / 1000;
+  if (timeRemainingSeconds <= 0) {
+    timeRemainingSeconds = 0;
+    updateTimerDisplay();
+    expireTimer();
+    return;
+  }
+  updateTimerDisplay();
   if (invulnerable > 0) invulnerable -= delta;
   if (pulse > 0) pulse -= delta;
   updatePlayer(delta / 1000);
@@ -611,10 +657,20 @@ startButton.addEventListener('click', () => {
   if (overlayTitle.textContent === 'VAULT SECURED') {
     level = 0;
     lives = 3;
+    resetTimer();
     loadLevel();
   } else if (overlayTitle.textContent === 'UPLINK FAILED') {
     lives = 3;
     score = 0;
+    resetTimer();
+    loadLevel();
+  } else if (overlayTitle.textContent === 'TIME EXPIRED') {
+    lives = 3;
+    score = 0;
+    puzzleScore = 0;
+    puzzleStreak = 0;
+    puzzleAttempts = 0;
+    resetTimer();
     loadLevel();
   }
   startGame();
