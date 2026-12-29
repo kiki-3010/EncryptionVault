@@ -40,6 +40,25 @@ body::before {
   width: min(1120px, calc(100vw - 32px));
   margin: 0 auto;
   padding: 18px 0 24px;
+  position: relative;
+}
+
+.game-shell::before,
+.game-shell::after {
+  content: "";
+  position: absolute;
+  width: 70px;
+  height: 70px;
+  pointer-events: none;
+  border-top: 1px solid rgba(102, 244, 255, 0.12);
+  border-left: 1px solid rgba(102, 244, 255, 0.12);
+  top: 18px;
+  left: -12px;
+}
+
+.game-shell::after {
+  inset: auto -12px 24px auto;
+  transform: rotate(180deg);
 }
 
 .topbar {
@@ -48,6 +67,7 @@ body::before {
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid var(--line);
+  background: linear-gradient(90deg, rgba(102, 244, 255, 0.025), transparent 55%);
 }
 
 .brand { display: flex; align-items: center; gap: 13px; }
@@ -77,6 +97,7 @@ h1 em { color: var(--cyan); font-style: normal; }
   border: 1px solid var(--line);
   border-top: 0;
   background: rgba(5, 18, 22, 0.72);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
 }
 .mission-card, .stat { display: flex; flex-direction: column; justify-content: center; padding: 12px 18px; }
 .mission-card { border-right: 1px solid var(--line); }
@@ -127,7 +148,23 @@ h1 em { color: var(--cyan); font-style: normal; }
   background: #08161a;
   overflow: hidden;
   box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.5);
+  isolation: isolate;
 }
+
+.arena-frame::before,
+.arena-frame::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  width: 34px;
+  height: 34px;
+  pointer-events: none;
+  border-color: var(--cyan);
+  opacity: 0.65;
+}
+
+.arena-frame::before { top: 8px; left: 8px; border-top: 2px solid; border-left: 2px solid; }
+.arena-frame::after { right: 8px; bottom: 8px; border-right: 2px solid; border-bottom: 2px solid; }
 #gameCanvas { width: 100%; height: 100%; display: block; outline: none; }
 .scanline {
   position: absolute; inset: 0; pointer-events: none;
@@ -148,6 +185,19 @@ h1 em { color: var(--cyan); font-style: normal; }
   border: 1px solid var(--line);
   background: rgba(7, 25, 30, 0.96);
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+  position: relative;
+}
+
+.overlay-card::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  width: 80px;
+  height: 2px;
+  transform: translateX(-50%);
+  background: var(--cyan);
+  box-shadow: 0 0 16px var(--cyan);
 }
 .overlay-card p { color: #91b4b8; font-size: 12px; line-height: 1.7; }
 #overlayEyebrow { color: var(--cyan); font-size: 9px; letter-spacing: 3px; }
@@ -159,7 +209,21 @@ h1 em { color: var(--cyan); font-style: normal; }
   font-weight: 800;
   letter-spacing: 2px;
   cursor: pointer;
+  text-transform: uppercase;
 }
+.overlay-card button {
+  position: relative;
+  overflow: hidden;
+}
+.overlay-card button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.55), transparent 80%);
+  transform: translateX(-120%);
+  transition: transform 220ms ease;
+}
+.overlay-card button:hover::after { transform: translateX(120%); }
 .overlay-card button { margin-top: 10px; min-width: 170px; height: 42px; }
 .overlay-card button:hover, .overlay-card button:focus-visible { background: #d2fbff; }
 
@@ -195,8 +259,21 @@ kbd {
 .reset-button { height: 34px; margin-left: auto; padding: 0 14px; background: transparent; color: var(--cyan); font-size: 9px; }
 .reset-button:hover, .reset-button:focus-visible { background: rgba(102, 244, 255, 0.12); }
 
+.touch-controls { display: none; }
+
+button:focus-visible,
+canvas:focus-visible {
+  outline: 2px solid #d7fdff;
+  outline-offset: 3px;
+}
+
 @media (max-width: 760px) {
   .game-shell { width: min(100% - 16px, 1120px); }
+  .topbar { height: 68px; }
+  .brand-mark { width: 34px; height: 34px; }
+  .eyebrow { letter-spacing: 2px; }
+  h1 { letter-spacing: 1.5px; }
+  .status { font-size: 8px; letter-spacing: 1px; }
   .mission-row { grid-template-columns: 1fr repeat(3, 75px); }
   .mission-card { padding: 10px; }
   .mission-card strong { font-size: 9px; }
@@ -207,4 +284,39 @@ kbd {
   .key-slots { max-width: 180px; }
   .divider, .warning { display: none; }
   .arena-frame { aspect-ratio: 720 / 480; }
+  .controls { display: none; }
+  .touch-controls {
+    display: grid;
+    grid-template-columns: repeat(3, 44px) 1fr;
+    grid-template-rows: repeat(2, 44px);
+    justify-content: center;
+    gap: 6px;
+    padding: 12px 8px 0;
+  }
+  .touch-controls button {
+    border: 1px solid rgba(102, 244, 255, 0.35);
+    border-radius: 4px;
+    color: var(--cyan);
+    background: rgba(8, 32, 38, 0.95);
+    font: 800 11px "Segoe UI", sans-serif;
+    box-shadow: 0 4px 0 #061013;
+  }
+  .touch-controls button:active { transform: translateY(2px); box-shadow: 0 2px 0 #061013; }
+  .touch-controls [data-direction="up"] { grid-column: 2; grid-row: 1; }
+  .touch-controls [data-direction="left"] { grid-column: 1; grid-row: 2; }
+  .touch-controls [data-direction="down"] { grid-column: 2; grid-row: 2; }
+  .touch-controls [data-direction="right"] { grid-column: 3; grid-row: 2; }
+  .touch-controls .pulse-button { grid-column: 4; grid-row: 1 / 3; justify-self: stretch; margin-left: 8px; }
+}
+
+@media (max-width: 520px) {
+  .status { display: none; }
+  .mission-row { grid-template-columns: 1fr repeat(3, 62px); }
+  .mission-card strong { max-width: 150px; line-height: 1.35; }
+  .mission-card span, .stat span { letter-spacing: 1px; }
+  .game-layout { gap: 8px; padding-top: 8px; }
+  .side-panel { grid-template-columns: 1fr 1.3fr; padding: 12px; }
+  .key-slots { max-width: 132px; justify-self: end; }
+  .overlay-card { padding: 20px 16px; }
+  .overlay-card h2 { font-size: 18px; letter-spacing: 2px; }
 }

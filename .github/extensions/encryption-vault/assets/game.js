@@ -357,6 +357,26 @@ startButton.addEventListener('click', () => {
 
 resetButton.addEventListener('click', () => resetGame(true));
 
+const touchDirections = {
+  up: [0, -1],
+  down: [0, 1],
+  left: [-1, 0],
+  right: [1, 0],
+};
+
+document.querySelectorAll('[data-direction]').forEach((button) => {
+  button.addEventListener('click', () => {
+    const direction = touchDirections[button.dataset.direction];
+    if (direction) movePlayer(direction[0], direction[1]);
+  });
+});
+
+document.getElementById('pulseButton').addEventListener('click', () => {
+  if (!running) return;
+  pulse = 500;
+  draw();
+});
+
 loadLevel();
 draw();
 
