@@ -259,6 +259,75 @@ h1 em { color: var(--cyan); font-style: normal; }
   color: var(--cyan);
   font-size: 9px;
 }
+.cipher-panel {
+  margin: 14px 0;
+  padding: 12px;
+  border: 1px solid rgba(102, 244, 255, 0.18);
+  background: rgba(102, 244, 255, 0.035);
+  text-align: left;
+}
+.cipher-panel[hidden] { display: none; }
+.cipher-heading {
+  display: flex;
+  justify-content: space-between;
+  color: #73a9af;
+  font-size: 8px;
+  letter-spacing: 1.5px;
+}
+.cipher-heading b { color: var(--cyan); }
+.cipher-value {
+  margin: 8px 0 10px;
+  padding: 8px;
+  text-align: center;
+  color: #d8fcff;
+  background: rgba(3, 11, 13, 0.65);
+  border: 1px solid rgba(102, 244, 255, 0.12);
+  font: 800 20px "Segoe UI", sans-serif;
+  letter-spacing: 6px;
+}
+.cipher-panel label {
+  display: block;
+  margin-bottom: 5px;
+  color: #91b4b8;
+  font-size: 8px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+.cipher-panel input {
+  width: 100%;
+  height: 38px;
+  border: 1px solid rgba(102, 244, 255, 0.32);
+  border-radius: 0;
+  color: #d8fcff;
+  background: #061215;
+  padding: 0 10px;
+  font: 700 12px "Segoe UI", sans-serif;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.cipher-panel input:focus {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+.cipher-feedback {
+  min-height: 18px;
+  margin: 7px 0 0;
+  color: #91b4b8;
+  font-size: 9px;
+}
+.cipher-feedback.error { color: #ff9e62; }
+.cipher-feedback.success { color: #65ffbe; }
+.cipher-submit {
+  width: 100%;
+  height: 38px;
+  margin-top: 4px;
+  border: 1px solid var(--cyan);
+  color: #061316;
+  background: var(--cyan);
+  font: 800 9px "Segoe UI", sans-serif;
+  letter-spacing: 2px;
+  cursor: pointer;
+}
 .intro-controls.hidden { display: none; }
 .instruction-panel.hidden { display: none; }
 .overlay-card button, .reset-button {

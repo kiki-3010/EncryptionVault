@@ -93,6 +93,17 @@
                   <span><b>WASD</b> / <b>ARROWS</b> MOVE</span>
                   <span><b>SPACE</b> PULSE</span>
                 </div>
+                <form class="cipher-panel" id="cipherPanel" hidden>
+                  <div class="cipher-heading">
+                    <span id="cipherMode">DECRYPTION PUZZLE</span>
+                    <b id="cipherShift">SHIFT +3</b>
+                  </div>
+                  <div class="cipher-value" id="cipherValue" aria-live="polite">KHOOR</div>
+                  <label for="cipherAnswer">Decoded answer</label>
+                  <input id="cipherAnswer" name="cipherAnswer" type="text" maxlength="24" autocomplete="off" spellcheck="false">
+                  <p class="cipher-feedback" id="cipherFeedback" role="status" aria-live="polite"></p>
+                  <button type="submit" class="cipher-submit">UNLOCK FILE</button>
+                </form>
                 <button id="startButton" type="button">START GAME</button>
             </div>
           </div>

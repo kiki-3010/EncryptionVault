@@ -44,6 +44,22 @@ let lastTime = 0;
 let guardTick = 0;
 const movementKeys = new Set();
 const PLAYER_RADIUS = 11;
+let activeCipherFile = null;
+
+const cipherPuzzles = [
+  { mode: 'decrypt', shift: 3, plaintext: 'HELLO', value: 'KHOOR' },
+  { mode: 'decrypt', shift: 3, plaintext: 'SECURE', value: 'VHFXUH' },
+  { mode: 'encrypt', shift: 3, plaintext: 'VAULT', value: 'YDXOW' },
+  { mode: 'encrypt', shift: 3, plaintext: 'NODE', value: 'QRGH' },
+];
+
+function caesarCipher(text, shift, direction) {
+  const normalizedShift = ((direction * shift) % 26 + 26) % 26;
+  return text.toUpperCase().replace(/[A-Z]/g, (character) => {
+    const alphabetIndex = character.charCodeAt(0) - 65;
+    return String.fromCharCode(((alphabetIndex + normalizedShift) % 26) + 65);
+  });
+}
 
 function loadLevel() {
   movementKeys.clear();
@@ -69,7 +85,12 @@ function loadLevel() {
         keys.push({ x, y });
         grid[y][x] = '.';
       } else if (grid[y][x] === 'F') {
-        encryptedFiles.push({ x, y });
+        encryptedFiles.push({
+          x,
+          y,
+          puzzle: cipherPuzzles[encryptedFiles.length % cipherPuzzles.length],
+          solved: false,
+        });
         grid[y][x] = '.';
       } else if (grid[y][x] === 'O') {
         obstacles.push({ x, y });
@@ -106,7 +127,46 @@ function showOverlay(eyebrow, title, message, button) {
   const isIntro = title === 'ENTER THE VAULT';
   instructions.classList.toggle('hidden', !isIntro);
   introControls.classList.toggle('hidden', !isIntro);
+  document.getElementById('cipherPanel').hidden = true;
+  startButton.hidden = false;
   overlay.classList.remove('hidden');
+}
+
+function showCipherPuzzle(file) {
+  activeCipherFile = file;
+  running = false;
+  movementKeys.clear();
+
+  overlayEyebrow.textContent = 'ENCRYPTED FILE DETECTED';
+  overlayTitle.textContent = 'CAESAR CIPHER';
+  overlayMessage.textContent =
+    file.puzzle.mode === 'decrypt'
+      ? 'Decrypt the ciphertext by reversing the Caesar shift.'
+      : 'Encrypt the plaintext using the Caesar shift.';
+
+  const cipherPanel = document.getElementById('cipherPanel');
+  document.getElementById('cipherMode').textContent =
+    file.puzzle.mode === 'decrypt' ? 'DECRYPTION PUZZLE' : 'ENCRYPTION PUZZLE';
+  document.getElementById('cipherShift').textContent = `SHIFT +${file.puzzle.shift}`;
+  document.getElementById('cipherValue').textContent =
+    file.puzzle.mode === 'decrypt'
+      ? file.puzzle.value
+      : file.puzzle.plaintext;
+  document.getElementById('cipherAnswer').value = '';
+  document.getElementById('cipherFeedback').textContent =
+    file.puzzle.mode === 'decrypt'
+      ? `Ciphertext: ${file.puzzle.value}`
+      : `Plaintext: ${file.puzzle.plaintext}`;
+  document.getElementById('cipherFeedback').className = 'cipher-feedback';
+
+  const instructions = document.getElementById('instructionPanel');
+  const introControls = document.querySelector('.intro-controls');
+  instructions.classList.add('hidden');
+  introControls.classList.add('hidden');
+  cipherPanel.hidden = false;
+  startButton.hidden = true;
+  overlay.classList.remove('hidden');
+  document.getElementById('cipherAnswer').focus();
 }
 
 function startGame() {
@@ -228,9 +288,8 @@ function collectEncryptedFile() {
   );
   if (fileIndex >= 0) {
     encryptedFiles[fileIndex].collected = true;
-    collectedFiles += 1;
-    score += 400;
     updateHud();
+    showCipherPuzzle(encryptedFiles[fileIndex]);
   }
 }
 
@@ -506,6 +565,46 @@ startButton.addEventListener('click', () => {
 });
 
 resetButton.addEventListener('click', () => resetGame(true));
+
+document.getElementById('cipherPanel').addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (!activeCipherFile) return;
+
+  const answer = document
+    .getElementById('cipherAnswer')
+    .value
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z]/g, '');
+  const puzzle = activeCipherFile.puzzle;
+  const expected = puzzle.mode === 'decrypt'
+    ? puzzle.plaintext
+    : caesarCipher(puzzle.plaintext, puzzle.shift, 1);
+
+  const feedback = document.getElementById('cipherFeedback');
+  if (answer !== expected) {
+    feedback.textContent = 'ACCESS DENIED — TRY AGAIN';
+    feedback.className = 'cipher-feedback error';
+    return;
+  }
+
+  feedback.textContent = 'KEY ACCEPTED — FILE DECRYPTED';
+  feedback.className = 'cipher-feedback success';
+  activeCipherFile.solved = true;
+  collectedFiles += 1;
+  score += 400;
+  updateHud();
+
+  document.getElementById('cipherPanel').hidden = true;
+  startButton.hidden = false;
+  overlay.classList.add('hidden');
+  activeCipherFile = null;
+  running = true;
+  movementKeys.clear();
+  canvas.focus();
+  lastTime = performance.now();
+  requestAnimationFrame(loop);
+});
 
 document.querySelectorAll('[data-direction]').forEach((button) => {
   const action = button.dataset.direction;
