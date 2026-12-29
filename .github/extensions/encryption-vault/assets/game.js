@@ -13,15 +13,15 @@ const ROWS = 10;
 const maps = [
   [
     '###############',
-    '#P...O....F...#',
-    '#.###O#.####F.#',
-    '#.#....F.#.O.##',
-    '#.#.###.#.##..#',
-    '#...#...#..#G.#',
-    '###.O.###.#...#',
-    '#K..#...G.##F.#',
-    '#...O##K....F.#',
-    '#########E#####',
+    '#P............#',
+    '#.###.........#',
+    '#...#....F....#',
+    '#...#.#.####..#',
+    '#K..#.#.......#',
+    '#....#.....O..#',
+    '#......F......#',
+    '#....E........#',
+    '###############',
   ],
 ];
 
@@ -41,7 +41,7 @@ let puzzleScore = 0;
 let puzzleStreak = 0;
 let puzzleAttempts = 0;
 let running = false;
-const LEVEL_TIME_SECONDS = 180;
+const LEVEL_TIME_SECONDS = 300;
 let timeRemainingSeconds = LEVEL_TIME_SECONDS;
 let timerExpired = false;
 let pulse = 0;
@@ -54,9 +54,7 @@ let activeCipherFile = null;
 
 const cipherPuzzles = [
   { mode: 'decrypt', shift: 3, plaintext: 'HELLO', value: 'KHOOR' },
-  { mode: 'decrypt', shift: 3, plaintext: 'SECURE', value: 'VHFXUH' },
-  { mode: 'encrypt', shift: 3, plaintext: 'VAULT', value: 'YDXOW' },
-  { mode: 'encrypt', shift: 3, plaintext: 'NODE', value: 'QRGH' },
+  { mode: 'decrypt', shift: 3, plaintext: 'VAULT', value: 'YDXOW' },
 ];
 
 function caesarCipher(text, shift, direction) {
@@ -146,7 +144,7 @@ function resetGame(fullReset = true) {
   resetTimer();
   loadLevel();
   running = false;
-  showOverlay('MISSION BRIEF // NODE 01', 'ENTER THE VAULT', 'Recover the encrypted keys and breach the data core without alerting the guards.', 'START GAME');
+  showOverlay('GUIDED LEVEL // EASY MODE', 'ENTER THE VAULT', 'Follow the cyan route, collect the key, solve two Caesar puzzles, then reach the exit.', 'START GAME');
   draw();
 }
 
@@ -220,7 +218,7 @@ function updateHud() {
   updateTimerDisplay();
   document.getElementById('keyCount').textContent = `${collected}/${keys.length}`;
   document.getElementById('objectiveText').textContent =
-    `RECOVER ${encryptedFiles.length - collectedFiles} FILES & ${keys.length - collected} KEYS`;
+    `GUIDED: ${encryptedFiles.length - collectedFiles} FILES · ${keys.length - collected} KEY`;
   const slots = document.getElementById('keySlots');
   slots.innerHTML = '';
   for (let i = 0; i < keys.length; i += 1) {
@@ -478,6 +476,7 @@ function draw() {
     if (!file.collected) drawEncryptedFile(file.x, file.y);
   }
   drawCipherProximityHint();
+  drawGuidedRoute();
   for (const obstacle of obstacles) drawObstacle(obstacle.x, obstacle.y);
   for (const guard of guards) drawGuard(guard.x, guard.y);
   drawPlayer();
@@ -566,6 +565,34 @@ function drawCipherProximityHint() {
     ctx.setLineDash([]);
     ctx.restore();
   }
+}
+
+function drawGuidedRoute() {
+  let target = null;
+  const remainingKey = keys.find((key) => !key.collected);
+  const remainingFile = encryptedFiles.find((file) => !file.collected);
+
+  if (remainingKey) target = remainingKey;
+  else if (remainingFile) target = remainingFile;
+  else target = exitCell;
+
+  const targetX = target.x * TILE + TILE / 2;
+  const targetY = target.y * TILE + TILE / 2;
+  ctx.save();
+  ctx.beginPath();
+  ctx.setLineDash([8, 10]);
+  ctx.moveTo(player.px, player.py);
+  ctx.lineTo(targetX, targetY);
+  ctx.strokeStyle = 'rgba(102, 244, 255, 0.42)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.arc(targetX, targetY, 24, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(102, 244, 255, 0.75)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawObstacle(x, y) {
