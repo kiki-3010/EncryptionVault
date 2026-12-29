@@ -13,14 +13,14 @@ const ROWS = 10;
 const maps = [
   [
     '###############',
-    '#P....#....K..#',
-    '#.###.#.####K.#',
-    '#.#.....#....##',
+    '#P...O....F...#',
+    '#.###O#.####F.#',
+    '#.#....F.#.O.##',
     '#.#.###.#.##..#',
     '#...#...#..#G.#',
-    '###.#.###.#...#',
-    '#K..#...G..##.#',
-    '#....##K......#',
+    '###.O.###.#...#',
+    '#K..#...G.##F.#',
+    '#...O##K....F.#',
     '#########E#####',
   ],
 ];
@@ -29,9 +29,12 @@ let level = 0;
 let grid = [];
 let player = { x: 1, y: 1, px: 72, py: 72, speed: 175 };
 let keys = [];
+let encryptedFiles = [];
+let obstacles = [];
 let guards = [];
 let exitCell = { x: 9, y: 9 };
 let collected = 0;
+let collectedFiles = 0;
 let lives = 3;
 let score = 0;
 let running = false;
@@ -45,8 +48,11 @@ function loadLevel() {
   movementKeys.clear();
   grid = maps[level].map((row) => row.split(''));
   keys = [];
+  encryptedFiles = [];
+  obstacles = [];
   guards = [];
   collected = 0;
+  collectedFiles = 0;
   pulse = 0;
   invulnerable = 0;
 
@@ -60,6 +66,13 @@ function loadLevel() {
         grid[y][x] = '.';
       } else if (grid[y][x] === 'K') {
         keys.push({ x, y });
+        grid[y][x] = '.';
+      } else if (grid[y][x] === 'F') {
+        encryptedFiles.push({ x, y });
+        grid[y][x] = '.';
+      } else if (grid[y][x] === 'O') {
+        obstacles.push({ x, y });
+        grid[y][x] = '#';
       } else if (grid[y][x] === 'G') {
         guards.push({ x, y, dx: 1, dy: 0, phase: 0 });
       } else if (grid[y][x] === 'E') {
@@ -109,6 +122,8 @@ function updateHud() {
   document.getElementById('scoreValue').textContent = String(score).padStart(4, '0');
   document.getElementById('livesValue').textContent = String(lives);
   document.getElementById('keyCount').textContent = `${collected}/${keys.length}`;
+  document.getElementById('objectiveText').textContent =
+    `RECOVER ${encryptedFiles.length - collectedFiles} FILES & ${keys.length - collected} KEYS`;
   const slots = document.getElementById('keySlots');
   slots.innerHTML = '';
   for (let i = 0; i < keys.length; i += 1) {
@@ -168,6 +183,7 @@ function updatePlayer(deltaSeconds) {
     player.x = nextTileX;
     player.y = nextTileY;
     collectKey();
+    collectEncryptedFile();
     checkHazards();
     checkExit();
   }
@@ -179,6 +195,18 @@ function collectKey() {
     keys[keyIndex].collected = true;
     collected += 1;
     score += 250;
+    updateHud();
+  }
+}
+
+function collectEncryptedFile() {
+  const fileIndex = encryptedFiles.findIndex(
+    (file) => file.x === player.x && file.y === player.y && !file.collected,
+  );
+  if (fileIndex >= 0) {
+    encryptedFiles[fileIndex].collected = true;
+    collectedFiles += 1;
+    score += 400;
     updateHud();
   }
 }
@@ -202,8 +230,8 @@ function checkHazards() {
 
 function checkExit() {
   if (player.x !== exitCell.x || player.y !== exitCell.y) return;
-  if (collected < keys.length) {
-    document.getElementById('warningText').textContent = 'CORE LOCKED: KEYS REQUIRED';
+  if (collected < keys.length || collectedFiles < encryptedFiles.length) {
+    document.getElementById('warningText').textContent = 'CORE LOCKED: DATA INCOMPLETE';
     return;
   }
   score += 1000 + lives * 200;
@@ -283,6 +311,10 @@ function draw() {
   for (const key of keys) {
     if (!key.collected) drawKey(key.x, key.y);
   }
+  for (const file of encryptedFiles) {
+    if (!file.collected) drawEncryptedFile(file.x, file.y);
+  }
+  for (const obstacle of obstacles) drawObstacle(obstacle.x, obstacle.y);
   for (const guard of guards) drawGuard(guard.x, guard.y);
   drawPlayer();
 
@@ -330,6 +362,43 @@ function drawKey(x, y) {
   ctx.stroke();
   ctx.fillRect(1, -5, 13, 4);
   ctx.fillRect(8, -5, 4, 10);
+  ctx.restore();
+}
+
+function drawEncryptedFile(x, y) {
+  const cx = x * TILE + TILE / 2;
+  const cy = y * TILE + TILE / 2;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.shadowColor = '#65ffbe';
+  ctx.shadowBlur = 10;
+  ctx.fillStyle = '#07161a';
+  ctx.strokeStyle = '#65ffbe';
+  ctx.lineWidth = 2;
+  ctx.fillRect(-11, -14, 22, 28);
+  ctx.strokeRect(-11, -14, 22, 28);
+  ctx.fillStyle = '#65ffbe';
+  ctx.fillRect(-6, -8, 12, 2);
+  ctx.fillRect(-6, -3, 8, 2);
+  ctx.fillRect(-6, 2, 12, 2);
+  ctx.restore();
+}
+
+function drawObstacle(x, y) {
+  const cx = x * TILE;
+  const cy = y * TILE;
+  ctx.save();
+  ctx.fillStyle = '#1a363b';
+  ctx.fillRect(cx + 5, cy + 5, TILE - 10, TILE - 10);
+  ctx.strokeStyle = '#ff9e62';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(cx + 9, cy + 9, TILE - 18, TILE - 18);
+  ctx.beginPath();
+  ctx.moveTo(cx + 10, cy + 10);
+  ctx.lineTo(cx + TILE - 10, cy + TILE - 10);
+  ctx.moveTo(cx + TILE - 10, cy + 10);
+  ctx.lineTo(cx + 10, cy + TILE - 10);
+  ctx.stroke();
   ctx.restore();
 }
 
