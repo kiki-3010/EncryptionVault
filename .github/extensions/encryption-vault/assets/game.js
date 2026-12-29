@@ -25,13 +25,13 @@ const maps = [
   ],
   [
     '###############',
-    '#P..O....F....#',
-    '#.###.#####...#',
+    '#P..O.S..F....#',
+    '#.###.#####.X.#',
     '#...#K....G.###',
     '###.#.###.O...#',
-    '#F..#...#.....#',
+    '#F..#...#S....#',
     '#.######.###..#',
-    '#G...F....K...#',
+    '#G...F....K.X.#',
     '#.###.##O.E...#',
     '###############',
   ],
@@ -44,6 +44,8 @@ let keys = [];
 let encryptedFiles = [];
 let obstacles = [];
 let guards = [];
+let switches = [];
+let gates = [];
 let exitCell = { x: 9, y: 9 };
 let collected = 0;
 let collectedFiles = 0;
@@ -111,6 +113,8 @@ function loadLevel() {
   encryptedFiles = [];
   obstacles = [];
   guards = [];
+  switches = [];
+  gates = [];
   collected = 0;
   collectedFiles = 0;
   pulse = 0;
@@ -143,6 +147,12 @@ function loadLevel() {
         grid[y][x] = '#';
       } else if (grid[y][x] === 'G') {
         guards.push({ x, y, dx: 1, dy: 0, phase: 0 });
+      } else if (grid[y][x] === 'S' && level === 1) {
+        switches.push({ x, y, active: false });
+        grid[y][x] = '.';
+      } else if (grid[y][x] === 'X' && level === 1) {
+        gates.push({ x, y, open: false });
+        grid[y][x] = 'X';
       } else if (grid[y][x] === 'E') {
         exitCell = { x, y };
       }
@@ -286,7 +296,28 @@ function expireTimer() {
 }
 
 function isOpen(x, y) {
-  return y >= 0 && y < ROWS && x >= 0 && x < COLS && grid[y][x] !== '#';
+  return y >= 0 && y < ROWS && x >= 0 && x < COLS &&
+    grid[y][x] !== '#' && grid[y][x] !== 'X';
+}
+
+function activateNearbySwitch() {
+  if (level !== 1) return false;
+  for (const switchNode of switches) {
+    const switchX = switchNode.x * TILE + TILE / 2;
+    const switchY = switchNode.y * TILE + TILE / 2;
+    if (Math.hypot(player.px - switchX, player.py - switchY) <= 58) {
+      switchNode.active = true;
+      for (const gate of gates) {
+        gate.open = true;
+        grid[gate.y][gate.x] = '.';
+      }
+      document.getElementById('warningText').textContent = 'GATE SWITCHES ACTIVATED';
+      score += 300;
+      updateHud();
+      return true;
+    }
+  }
+  return false;
 }
 
 function circleHitsSolidTile(px, py, tileX, tileY) {
@@ -510,6 +541,8 @@ function draw() {
   for (const key of keys) {
     if (!key.collected) drawKey(key.x, key.y);
   }
+  for (const switchNode of switches) drawSwitch(switchNode);
+  for (const gate of gates) drawGate(gate);
   for (const file of encryptedFiles) {
     if (!file.collected) drawEncryptedFile(file.x, file.y);
   }
@@ -633,6 +666,62 @@ function drawGuidedRoute() {
   ctx.restore();
 }
 
+function drawSwitch(switchNode) {
+  const cx = switchNode.x * TILE + TILE / 2;
+  const cy = switchNode.y * TILE + TILE / 2;
+  const nearby = level === 1 &&
+    Math.hypot(player.px - cx, player.py - cy) <= 58;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = switchNode.active ? '#65ffbe' : '#ffb45c';
+  ctx.shadowColor = ctx.fillStyle;
+  ctx.shadowBlur = nearby ? 18 : 8;
+  ctx.beginPath();
+  ctx.arc(0, 0, nearby ? 13 : 10, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#07161a';
+  ctx.beginPath();
+  ctx.arc(0, 0, 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  if (nearby) drawInteractionPrompt(cx, cy - 28, 'PRESS E');
+}
+
+function drawGate(gate) {
+  if (gate.open) return;
+  const cx = gate.x * TILE;
+  const cy = gate.y * TILE;
+  ctx.save();
+  ctx.fillStyle = '#4a2030';
+  ctx.fillRect(cx + 4, cy + 3, TILE - 8, TILE - 6);
+  ctx.strokeStyle = '#ff6688';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(cx + 8, cy + 7, TILE - 16, TILE - 14);
+  ctx.beginPath();
+  ctx.moveTo(cx + 10, cy + 10);
+  ctx.lineTo(cx + TILE - 10, cy + TILE - 10);
+  ctx.moveTo(cx + TILE - 10, cy + 10);
+  ctx.lineTo(cx + 10, cy + TILE - 10);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawInteractionPrompt(x, y, label) {
+  ctx.save();
+  ctx.font = '800 9px "Segoe UI", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const width = ctx.measureText(label).width + 14;
+  ctx.fillStyle = 'rgba(4, 16, 19, 0.96)';
+  ctx.fillRect(x - width / 2, y - 10, width, 20);
+  ctx.strokeStyle = '#65ffbe';
+  ctx.strokeRect(x - width / 2, y - 10, width, 20);
+  ctx.fillStyle = '#d8fcff';
+  ctx.fillText(label, x, y);
+  ctx.restore();
+}
+
 function drawObstacle(x, y) {
   const cx = x * TILE;
   const cy = y * TILE;
@@ -695,6 +784,10 @@ const keyDirections = {
 };
 
 window.addEventListener('keydown', (event) => {
+  if (event.key.toLowerCase() === 'e') {
+    event.preventDefault();
+    activateNearbySwitch();
+  }
   const direction = keyDirections[event.key];
   if (direction) {
     event.preventDefault();
