@@ -63,10 +63,37 @@
           <div class="scanline" aria-hidden="true"></div>
           <div class="overlay" id="gameOverlay">
             <div class="overlay-card">
-              <p id="overlayEyebrow">SECURITY PROTOCOL</p>
-              <h2 id="overlayTitle">VAULT READY</h2>
-              <p id="overlayMessage">Collect every encryption key before accessing the data core.</p>
-              <button id="startButton" type="button">INITIALIZE</button>
+                <p id="overlayEyebrow">MISSION BRIEF // NODE 01</p>
+                <h2 id="overlayTitle">ENTER THE VAULT</h2>
+                <p id="overlayMessage">Recover the encrypted keys and breach the data core without alerting the guards.</p>
+                <div class="instruction-panel" id="instructionPanel">
+                  <article>
+                    <span class="instruction-icon key-icon" aria-hidden="true">◆</span>
+                    <div>
+                      <strong>COLLECT</strong>
+                      <small>Gather every data key</small>
+                    </div>
+                  </article>
+                  <article>
+                    <span class="instruction-icon guard-icon" aria-hidden="true">▲</span>
+                    <div>
+                      <strong>EVADE</strong>
+                      <small>Stay clear of security guards</small>
+                    </div>
+                  </article>
+                  <article>
+                    <span class="instruction-icon exit-icon" aria-hidden="true">◎</span>
+                    <div>
+                      <strong>EXTRACT</strong>
+                      <small>Reach the unlocked exit</small>
+                    </div>
+                  </article>
+                </div>
+                <div class="intro-controls" aria-label="Movement and pulse controls">
+                  <span><b>WASD</b> / <b>ARROWS</b> MOVE</span>
+                  <span><b>SPACE</b> PULSE</span>
+                </div>
+                <button id="startButton" type="button">START GAME</button>
             </div>
           </div>
         </div>

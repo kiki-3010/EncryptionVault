@@ -73,7 +73,7 @@ function resetGame(fullReset = true) {
   }
   loadLevel();
   running = false;
-  showOverlay('SECURITY PROTOCOL', 'VAULT READY', 'Collect every encryption key before accessing the data core.', 'INITIALIZE');
+  showOverlay('MISSION BRIEF // NODE 01', 'ENTER THE VAULT', 'Recover the encrypted keys and breach the data core without alerting the guards.', 'START GAME');
   draw();
 }
 
@@ -82,6 +82,11 @@ function showOverlay(eyebrow, title, message, button) {
   overlayTitle.textContent = title;
   overlayMessage.textContent = message;
   startButton.textContent = button;
+  const instructions = document.getElementById('instructionPanel');
+  const introControls = document.querySelector('.intro-controls');
+  const isIntro = title === 'ENTER THE VAULT';
+  instructions.classList.toggle('hidden', !isIntro);
+  introControls.classList.toggle('hidden', !isIntro);
   overlay.classList.remove('hidden');
 }
 
