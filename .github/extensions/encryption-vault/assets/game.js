@@ -43,6 +43,7 @@ let invulnerable = 0;
 let lastTime = 0;
 let guardTick = 0;
 const movementKeys = new Set();
+const PLAYER_RADIUS = 11;
 
 function loadLevel() {
   movementKeys.clear();
@@ -139,19 +140,32 @@ function isOpen(x, y) {
   return y >= 0 && y < ROWS && x >= 0 && x < COLS && grid[y][x] !== '#';
 }
 
+function circleHitsSolidTile(px, py, tileX, tileY) {
+  const left = tileX * TILE;
+  const top = tileY * TILE;
+  const right = left + TILE;
+  const bottom = top + TILE;
+  const closestX = Math.max(left, Math.min(px, right));
+  const closestY = Math.max(top, Math.min(py, bottom));
+  const deltaX = px - closestX;
+  const deltaY = py - closestY;
+  return deltaX * deltaX + deltaY * deltaY < PLAYER_RADIUS * PLAYER_RADIUS;
+}
+
 function canOccupy(px, py) {
-  const radius = 10;
-  const points = [
-    [px - radius, py - radius],
-    [px + radius, py - radius],
-    [px - radius, py + radius],
-    [px + radius, py + radius],
-  ];
-  return points.every(([sampleX, sampleY]) => {
-    const tileX = Math.floor(sampleX / TILE);
-    const tileY = Math.floor(sampleY / TILE);
-    return isOpen(tileX, tileY);
-  });
+  const minTileX = Math.floor((px - PLAYER_RADIUS) / TILE);
+  const maxTileX = Math.floor((px + PLAYER_RADIUS) / TILE);
+  const minTileY = Math.floor((py - PLAYER_RADIUS) / TILE);
+  const maxTileY = Math.floor((py + PLAYER_RADIUS) / TILE);
+
+  for (let tileY = minTileY; tileY <= maxTileY; tileY += 1) {
+    for (let tileX = minTileX; tileX <= maxTileX; tileX += 1) {
+      if (!isOpen(tileX, tileY)) {
+        if (circleHitsSolidTile(px, py, tileX, tileY)) return false;
+      }
+    }
+  }
+  return true;
 }
 
 function updatePlayer(deltaSeconds) {
@@ -171,11 +185,20 @@ function updatePlayer(deltaSeconds) {
   }
 
   const distance = player.speed * deltaSeconds;
-  const nextX = player.px + dx * distance;
-  const nextY = player.py + dy * distance;
+  const stepCount = Math.max(1, Math.ceil(distance / (PLAYER_RADIUS * 0.5)));
+  const stepDistance = distance / stepCount;
 
-  if (canOccupy(nextX, player.py)) player.px = nextX;
-  if (canOccupy(player.px, nextY)) player.py = nextY;
+  for (let step = 0; step < stepCount; step += 1) {
+    const nextX = player.px + dx * stepDistance;
+    if (canOccupy(nextX, player.py)) player.px = nextX;
+    else break;
+  }
+
+  for (let step = 0; step < stepCount; step += 1) {
+    const nextY = player.py + dy * stepDistance;
+    if (canOccupy(player.px, nextY)) player.py = nextY;
+    else break;
+  }
 
   const nextTileX = Math.floor(player.px / TILE);
   const nextTileY = Math.floor(player.py / TILE);
@@ -320,7 +343,7 @@ function draw() {
 
   if (pulse > 0) {
     ctx.beginPath();
-    ctx.arc(player.x * TILE + TILE / 2, player.y * TILE + TILE / 2, 8 + (500 - pulse) / 8, 0, Math.PI * 2);
+    ctx.arc(player.px, player.py, 8 + (500 - pulse) / 8, 0, Math.PI * 2);
     ctx.strokeStyle = `rgba(102, 244, 255, ${pulse / 500})`;
     ctx.lineWidth = 2;
     ctx.stroke();
