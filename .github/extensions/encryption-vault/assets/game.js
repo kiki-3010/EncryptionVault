@@ -61,6 +61,18 @@ function caesarCipher(text, shift, direction) {
   });
 }
 
+function normalizeCipherAnswer(value) {
+  return value
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z]/g, '');
+}
+
+function getCipherExpectedAnswer(puzzle) {
+  if (puzzle.mode === 'decrypt') return normalizeCipherAnswer(puzzle.plaintext);
+  return normalizeCipherAnswer(caesarCipher(puzzle.plaintext, puzzle.shift, 1));
+}
+
 function loadLevel() {
   movementKeys.clear();
   grid = maps[level].map((row) => row.split(''));
@@ -594,23 +606,19 @@ resetButton.addEventListener('click', () => resetGame(true));
 
 document.getElementById('cipherPanel').addEventListener('submit', (event) => {
   event.preventDefault();
-  if (!activeCipherFile) return;
+  if (!activeCipherFile || activeCipherFile.solved) return;
 
-  const answer = document
-    .getElementById('cipherAnswer')
-    .value
-    .trim()
-    .toUpperCase()
-    .replace(/[^A-Z]/g, '');
+  const answer = normalizeCipherAnswer(
+    document.getElementById('cipherAnswer').value,
+  );
   const puzzle = activeCipherFile.puzzle;
-  const expected = puzzle.mode === 'decrypt'
-    ? puzzle.plaintext
-    : caesarCipher(puzzle.plaintext, puzzle.shift, 1);
+  const expected = getCipherExpectedAnswer(puzzle);
 
   const feedback = document.getElementById('cipherFeedback');
   if (answer !== expected) {
     feedback.textContent = 'ACCESS DENIED — TRY AGAIN';
     feedback.className = 'cipher-feedback error';
+    document.getElementById('cipherAnswer').select();
     return;
   }
 
