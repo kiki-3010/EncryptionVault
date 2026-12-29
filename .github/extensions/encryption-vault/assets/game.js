@@ -23,6 +23,18 @@ const maps = [
     '#....E........#',
     '###############',
   ],
+  [
+    '###############',
+    '#P....#.......#',
+    '#.##..#..###..#',
+    '#.#K..F...#...#',
+    '#.#.#######.#.#',
+    '#...G.....#...#',
+    '###.#####.#.#.#',
+    '#F.....#...#K.#',
+    '#...G..#...E..#',
+    '###############',
+  ],
 ];
 
 let level = 0;
@@ -390,7 +402,21 @@ function checkExit() {
   score += 1000 + lives * 200;
   running = false;
   updateHud();
-  showOverlay('ACCESS GRANTED', 'VAULT SECURED', `Level complete. Decryption score: ${score}.`, 'NEXT NODE');
+  if (level === 0) {
+    showOverlay(
+      'LEVEL 1 COMPLETE',
+      'VAULT SECURED',
+      `Guided level complete. Total score: ${score}.`,
+      'ENTER LEVEL 2',
+    );
+  } else {
+    showOverlay(
+      'ALL VAULTS SECURED',
+      'MISSION COMPLETE',
+      `Level 2 complete. Final score: ${score}.`,
+      'PLAY AGAIN',
+    );
+  }
 }
 
 function moveGuards() {
@@ -682,8 +708,17 @@ window.addEventListener('keyup', (event) => {
 
 startButton.addEventListener('click', () => {
   if (overlayTitle.textContent === 'VAULT SECURED') {
+    level = 1;
+    lives = 3;
+    resetTimer();
+    loadLevel();
+  } else if (overlayTitle.textContent === 'MISSION COMPLETE') {
     level = 0;
     lives = 3;
+    score = 0;
+    puzzleScore = 0;
+    puzzleStreak = 0;
+    puzzleAttempts = 0;
     resetTimer();
     loadLevel();
   } else if (overlayTitle.textContent === 'UPLINK FAILED') {
