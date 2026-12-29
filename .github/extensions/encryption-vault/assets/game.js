@@ -71,9 +71,9 @@ let activeCipherFile = null;
 const cipherPuzzles = [
   { mode: 'decrypt', shift: 3, plaintext: 'HELLO', value: 'KHOOR' },
   { mode: 'decrypt', shift: 3, plaintext: 'VAULT', value: 'YDXOW' },
-  { mode: 'decrypt', shift: 5, plaintext: 'SHIELD', value: 'XMNJQN' },
+  { mode: 'decrypt', shift: 5, plaintext: 'SHIELD', value: 'XMNJQI' },
   { mode: 'encrypt', shift: 7, plaintext: 'CIPHER', value: 'JPWOLY' },
-  { mode: 'encrypt', shift: 5, plaintext: 'ACCESS', value: 'FHJJXX' },
+  { mode: 'encrypt', shift: 5, plaintext: 'ACCESS', value: 'FHHJXX' },
 ];
 
 function caesarCipher(text, shift, direction) {
@@ -370,6 +370,10 @@ function activateNearbySwitch() {
     const switchX = switchNode.x * TILE + TILE / 2;
     const switchY = switchNode.y * TILE + TILE / 2;
     if (Math.hypot(player.px - switchX, player.py - switchY) <= 58) {
+      if (switchNode.active) {
+        document.getElementById('warningText').textContent = 'GATE SWITCH ALREADY ACTIVE';
+        return true;
+      }
       switchNode.active = true;
       for (const gate of gates) {
         gate.open = true;
