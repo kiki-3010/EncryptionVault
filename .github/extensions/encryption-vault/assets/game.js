@@ -27,7 +27,7 @@ const maps = [
 
 let level = 0;
 let grid = [];
-let player = { x: 1, y: 1 };
+let player = { x: 1, y: 1, px: 72, py: 72, speed: 175 };
 let keys = [];
 let guards = [];
 let exitCell = { x: 9, y: 9 };
@@ -39,8 +39,10 @@ let pulse = 0;
 let invulnerable = 0;
 let lastTime = 0;
 let guardTick = 0;
+const movementKeys = new Set();
 
 function loadLevel() {
+  movementKeys.clear();
   grid = maps[level].map((row) => row.split(''));
   keys = [];
   guards = [];
@@ -52,6 +54,9 @@ function loadLevel() {
     for (let x = 0; x < COLS; x += 1) {
       if (grid[y][x] === 'P') {
         player = { x, y };
+        player.px = x * TILE + TILE / 2;
+        player.py = y * TILE + TILE / 2;
+        player.speed = 175;
         grid[y][x] = '.';
       } else if (grid[y][x] === 'K') {
         keys.push({ x, y });
@@ -92,6 +97,7 @@ function showOverlay(eyebrow, title, message, button) {
 
 function startGame() {
   overlay.classList.add('hidden');
+  movementKeys.clear();
   running = true;
   canvas.focus();
   lastTime = performance.now();
@@ -118,17 +124,53 @@ function isOpen(x, y) {
   return y >= 0 && y < ROWS && x >= 0 && x < COLS && grid[y][x] !== '#';
 }
 
-function movePlayer(dx, dy) {
+function canOccupy(px, py) {
+  const radius = 10;
+  const points = [
+    [px - radius, py - radius],
+    [px + radius, py - radius],
+    [px - radius, py + radius],
+    [px + radius, py + radius],
+  ];
+  return points.every(([sampleX, sampleY]) => {
+    const tileX = Math.floor(sampleX / TILE);
+    const tileY = Math.floor(sampleY / TILE);
+    return isOpen(tileX, tileY);
+  });
+}
+
+function updatePlayer(deltaSeconds) {
   if (!running) return;
-  const nx = player.x + dx;
-  const ny = player.y + dy;
-  if (!isOpen(nx, ny)) return;
-  player.x = nx;
-  player.y = ny;
-  collectKey();
-  checkHazards();
-  checkExit();
-  draw();
+
+  let dx = 0;
+  let dy = 0;
+  if (movementKeys.has('left')) dx -= 1;
+  if (movementKeys.has('right')) dx += 1;
+  if (movementKeys.has('up')) dy -= 1;
+  if (movementKeys.has('down')) dy += 1;
+
+  if (dx === 0 && dy === 0) return;
+  if (dx !== 0 && dy !== 0) {
+    dx *= Math.SQRT1_2;
+    dy *= Math.SQRT1_2;
+  }
+
+  const distance = player.speed * deltaSeconds;
+  const nextX = player.px + dx * distance;
+  const nextY = player.py + dy * distance;
+
+  if (canOccupy(nextX, player.py)) player.px = nextX;
+  if (canOccupy(player.px, nextY)) player.py = nextY;
+
+  const nextTileX = Math.floor(player.px / TILE);
+  const nextTileY = Math.floor(player.py / TILE);
+  if (player.x !== nextTileX || player.y !== nextTileY) {
+    player.x = nextTileX;
+    player.y = nextTileY;
+    collectKey();
+    checkHazards();
+    checkExit();
+  }
 }
 
 function collectKey() {
@@ -203,7 +245,9 @@ function loop(time) {
   lastTime = time;
   if (invulnerable > 0) invulnerable -= delta;
   if (pulse > 0) pulse -= delta;
+  updatePlayer(delta / 1000);
   moveGuards();
+  draw();
   requestAnimationFrame(loop);
 }
 
@@ -307,8 +351,8 @@ function drawGuard(x, y) {
 }
 
 function drawPlayer() {
-  const cx = player.x * TILE + TILE / 2;
-  const cy = player.y * TILE + TILE / 2;
+  const cx = player.px;
+  const cy = player.py;
   ctx.save();
   ctx.translate(cx, cy);
   ctx.globalAlpha = invulnerable > 0 && Math.floor(invulnerable / 150) % 2 ? 0.35 : 1;
@@ -336,7 +380,8 @@ window.addEventListener('keydown', (event) => {
   const direction = keyDirections[event.key];
   if (direction) {
     event.preventDefault();
-    movePlayer(direction[0], direction[1]);
+    const action = direction[0] < 0 ? 'left' : direction[0] > 0 ? 'right' : direction[1] < 0 ? 'up' : 'down';
+    movementKeys.add(action);
   }
   if (event.code === 'Space') {
     event.preventDefault();
@@ -345,6 +390,14 @@ window.addEventListener('keydown', (event) => {
       draw();
     }
   }
+});
+
+window.addEventListener('keyup', (event) => {
+  const direction = keyDirections[event.key];
+  if (!direction) return;
+  event.preventDefault();
+  const action = direction[0] < 0 ? 'left' : direction[0] > 0 ? 'right' : direction[1] < 0 ? 'up' : 'down';
+  movementKeys.delete(action);
 });
 
 startButton.addEventListener('click', () => {
@@ -362,18 +415,19 @@ startButton.addEventListener('click', () => {
 
 resetButton.addEventListener('click', () => resetGame(true));
 
-const touchDirections = {
-  up: [0, -1],
-  down: [0, 1],
-  left: [-1, 0],
-  right: [1, 0],
-};
-
 document.querySelectorAll('[data-direction]').forEach((button) => {
-  button.addEventListener('click', () => {
-    const direction = touchDirections[button.dataset.direction];
-    if (direction) movePlayer(direction[0], direction[1]);
+  const action = button.dataset.direction;
+  const stop = (event) => {
+    event.preventDefault();
+    movementKeys.delete(action);
+  };
+  button.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    movementKeys.add(action);
   });
+  button.addEventListener('pointerup', stop);
+  button.addEventListener('pointercancel', stop);
+  button.addEventListener('pointerleave', stop);
 });
 
 document.getElementById('pulseButton').addEventListener('click', () => {
