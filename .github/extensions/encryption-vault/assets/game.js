@@ -200,6 +200,7 @@ function showOverlay(eyebrow, title, message, button) {
   overlayTitle.textContent = title;
   overlayMessage.textContent = message;
   startButton.textContent = button;
+  overlay.setAttribute('aria-live', 'assertive');
   const instructions = document.getElementById('instructionPanel');
   const introControls = document.querySelector('.intro-controls');
   const isIntro = title === 'ENTER THE VAULT';
@@ -259,6 +260,30 @@ function startGame() {
   requestAnimationFrame(loop);
 }
 
+function triggerLevelWin(eyebrow, title, message, button) {
+  running = false;
+  movementKeys.clear();
+  timerExpired = false;
+  updateHud();
+  showOverlay(eyebrow, title, message, button);
+}
+
+function triggerGameWin(eyebrow, title, message, button) {
+  running = false;
+  movementKeys.clear();
+  timerExpired = false;
+  updateHud();
+  showOverlay(eyebrow, title, message, button);
+}
+
+function triggerGameLoss(eyebrow, title, message) {
+  running = false;
+  movementKeys.clear();
+  lives = 0;
+  updateHud();
+  showOverlay(eyebrow, title, message, 'RETRY');
+}
+
 function updateHud() {
   document.getElementById('levelValue').textContent = String(level + 1).padStart(2, '0');
   document.getElementById('scoreValue').textContent = String(score).padStart(4, '0');
@@ -316,7 +341,7 @@ function expireTimer() {
   showOverlay(
     'MISSION FAILED',
     'TIME EXPIRED',
-    'The vault security window closed before extraction.',
+    `The vault security window closed. Final score: ${score}.`,
     'RETRY',
   );
 }
@@ -452,8 +477,11 @@ function checkHazards() {
     score = Math.max(0, score - 100);
     updateHud();
     if (lives <= 0) {
-      running = false;
-      showOverlay('CONNECTION LOST', 'UPLINK FAILED', 'The security protocol terminated the final uplink.', 'RETRY');
+      triggerGameLoss(
+        'CONNECTION LOST',
+        'UPLINK FAILED',
+        `Security terminated the final uplink. Final score: ${score}.`,
+      );
     } else {
       loadLevel();
       updateHud();
@@ -471,14 +499,14 @@ function checkExit() {
   running = false;
   updateHud();
   if (level === 0) {
-    showOverlay(
+    triggerLevelWin(
       'LEVEL 1 COMPLETE',
       'VAULT SECURED',
       `Guided level complete. Total score: ${score}.`,
       'ENTER LEVEL 2',
     );
   } else {
-    showOverlay(
+    triggerGameWin(
       'ALL VAULTS SECURED',
       'MISSION COMPLETE',
       `Level 2 complete. Final score: ${score}.`,
@@ -904,8 +932,11 @@ document.getElementById('cipherPanel').addEventListener('submit', (event) => {
         document.getElementById('cipherAnswer').disabled = false;
         activeCipherFile = null;
         if (lives <= 0) {
-          running = false;
-          showOverlay('CONNECTION LOST', 'UPLINK FAILED', 'No uplinks remain after repeated puzzle failures.', 'RETRY');
+          triggerGameLoss(
+            'CONNECTION LOST',
+            'UPLINK FAILED',
+            `No uplinks remain after repeated puzzle failures. Final score: ${score}.`,
+          );
         } else {
           running = true;
           movementKeys.clear();
