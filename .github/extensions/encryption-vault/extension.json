@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "initialization": "module",
+  "canvases": [
+    {
+      "id": "encryption-vault-game",
+      "displayName": "Encryption Vault",
+      "description": "Navigate a 2D security vault, collect encrypted keys, avoid guards, and reach the exit.",
+      "actions": [
+        {
+          "name": "reset_game",
+          "description": "Reset the Encryption Vault game to its starting level."
+        },
+        {
+          "name": "get_status",
+          "description": "Get the current level, score, lives, keys, and win state."
+        }
+      ]
+    }
+  ]
+}

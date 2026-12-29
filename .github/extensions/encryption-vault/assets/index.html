@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Encryption Vault</title>
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true"><span></span></div>
+          <div>
+            <p class="eyebrow">SECURITY NODE</p>
+            <h1>ENCRYPTION <em>VAULT</em></h1>
+          </div>
+        </div>
+        <div class="status" role="status" aria-live="polite">
+          <span class="status-dot"></span>
+          <span id="statusText">SYSTEM ACTIVE</span>
+        </div>
+      </header>
+
+      <section class="mission-row" aria-label="Mission information">
+        <article class="mission-card">
+          <span>OBJECTIVE</span>
+          <strong id="objectiveText">COLLECT KEYS &amp; REACH EXIT</strong>
+        </article>
+        <div class="stat">
+          <span>LEVEL</span>
+          <strong id="levelValue">01</strong>
+        </div>
+        <div class="stat">
+          <span>DATA SCORE</span>
+          <strong id="scoreValue">0000</strong>
+        </div>
+        <div class="stat">
+          <span>UPLINKS</span>
+          <strong id="livesValue">3</strong>
+        </div>
+      </section>
+
+      <section class="game-layout">
+        <aside class="side-panel" aria-label="Encryption progress">
+          <div class="panel-heading">
+            <span>DECRYPTION</span>
+            <b id="keyCount">0/3</b>
+          </div>
+          <div class="key-slots" id="keySlots" aria-label="Encryption keys"></div>
+          <div class="divider"></div>
+          <div class="intel">
+            <span>THREAT STATUS</span>
+            <div class="threat-meter" aria-label="Threat level">
+              <i></i><i></i><i></i><i></i><i></i>
+            </div>
+          </div>
+          <p class="warning" id="warningText">GUARDS DETECTED</p>
+        </aside>
+
+        <div class="arena-frame">
+          <canvas id="gameCanvas" width="720" height="480" tabindex="0" aria-label="Encryption Vault game arena"></canvas>
+          <div class="scanline" aria-hidden="true"></div>
+          <div class="overlay" id="gameOverlay">
+            <div class="overlay-card">
+              <p id="overlayEyebrow">SECURITY PROTOCOL</p>
+              <h2 id="overlayTitle">VAULT READY</h2>
+              <p id="overlayMessage">Collect every encryption key before accessing the data core.</p>
+              <button id="startButton" type="button">INITIALIZE</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="controls" aria-label="Game controls">
+        <div class="control-group">
+          <span class="control-label">MOVE</span>
+          <div class="key-grid" aria-hidden="true">
+            <kbd class="up">W</kbd><kbd class="left">A</kbd><kbd class="down">S</kbd><kbd class="right">D</kbd>
+          </div>
+        </div>
+        <div class="control-group">
+          <span class="control-label">PULSE</span>
+          <kbd class="wide">SPACE</kbd>
+        </div>
+        <button id="resetButton" class="reset-button" type="button" aria-label="Restart level">RESET NODE</button>
+      </footer>
+    </main>
+    <script src="./game.js"></script>
+  </body>
+</html>

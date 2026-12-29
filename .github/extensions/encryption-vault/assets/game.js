@@ -1,0 +1,376 @@
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const overlay = document.getElementById('gameOverlay');
+const overlayTitle = document.getElementById('overlayTitle');
+const overlayEyebrow = document.getElementById('overlayEyebrow');
+const overlayMessage = document.getElementById('overlayMessage');
+const startButton = document.getElementById('startButton');
+const resetButton = document.getElementById('resetButton');
+
+const TILE = 48;
+const COLS = 15;
+const ROWS = 10;
+const maps = [
+  [
+    '###############',
+    '#P....#....K..#',
+    '#.###.#.####K.#',
+    '#.#.....#....##',
+    '#.#.###.#.##..#',
+    '#...#...#..#G.#',
+    '###.#.###.#...#',
+    '#K..#...G..##.#',
+    '#....##K......#',
+    '#########E#####',
+  ],
+];
+
+let level = 0;
+let grid = [];
+let player = { x: 1, y: 1 };
+let keys = [];
+let guards = [];
+let exitCell = { x: 9, y: 9 };
+let collected = 0;
+let lives = 3;
+let score = 0;
+let running = false;
+let pulse = 0;
+let invulnerable = 0;
+let lastTime = 0;
+let guardTick = 0;
+
+function loadLevel() {
+  grid = maps[level].map((row) => row.split(''));
+  keys = [];
+  guards = [];
+  collected = 0;
+  pulse = 0;
+  invulnerable = 0;
+
+  for (let y = 0; y < ROWS; y += 1) {
+    for (let x = 0; x < COLS; x += 1) {
+      if (grid[y][x] === 'P') {
+        player = { x, y };
+        grid[y][x] = '.';
+      } else if (grid[y][x] === 'K') {
+        keys.push({ x, y });
+      } else if (grid[y][x] === 'G') {
+        guards.push({ x, y, dx: 1, dy: 0, phase: 0 });
+      } else if (grid[y][x] === 'E') {
+        exitCell = { x, y };
+      }
+    }
+  }
+  updateHud();
+}
+
+function resetGame(fullReset = true) {
+  level = 0;
+  if (fullReset) {
+    lives = 3;
+    score = 0;
+  }
+  loadLevel();
+  running = false;
+  showOverlay('SECURITY PROTOCOL', 'VAULT READY', 'Collect every encryption key before accessing the data core.', 'INITIALIZE');
+  draw();
+}
+
+function showOverlay(eyebrow, title, message, button) {
+  overlayEyebrow.textContent = eyebrow;
+  overlayTitle.textContent = title;
+  overlayMessage.textContent = message;
+  startButton.textContent = button;
+  overlay.classList.remove('hidden');
+}
+
+function startGame() {
+  overlay.classList.add('hidden');
+  running = true;
+  canvas.focus();
+  lastTime = performance.now();
+  requestAnimationFrame(loop);
+}
+
+function updateHud() {
+  document.getElementById('levelValue').textContent = String(level + 1).padStart(2, '0');
+  document.getElementById('scoreValue').textContent = String(score).padStart(4, '0');
+  document.getElementById('livesValue').textContent = String(lives);
+  document.getElementById('keyCount').textContent = `${collected}/${keys.length}`;
+  const slots = document.getElementById('keySlots');
+  slots.innerHTML = '';
+  for (let i = 0; i < keys.length; i += 1) {
+    const slot = document.createElement('div');
+    slot.className = `key-slot${i < collected ? ' active' : ''}`;
+    slot.textContent = i < collected ? '✓' : '◆';
+    slots.appendChild(slot);
+  }
+  document.getElementById('statusText').textContent = running ? 'SYSTEM ACTIVE' : 'SYSTEM STANDBY';
+}
+
+function isOpen(x, y) {
+  return y >= 0 && y < ROWS && x >= 0 && x < COLS && grid[y][x] !== '#';
+}
+
+function movePlayer(dx, dy) {
+  if (!running) return;
+  const nx = player.x + dx;
+  const ny = player.y + dy;
+  if (!isOpen(nx, ny)) return;
+  player.x = nx;
+  player.y = ny;
+  collectKey();
+  checkHazards();
+  checkExit();
+  draw();
+}
+
+function collectKey() {
+  const keyIndex = keys.findIndex((key) => key.x === player.x && key.y === player.y && !key.collected);
+  if (keyIndex >= 0) {
+    keys[keyIndex].collected = true;
+    collected += 1;
+    score += 250;
+    updateHud();
+  }
+}
+
+function checkHazards() {
+  if (invulnerable > 0) return;
+  if (guards.some((guard) => guard.x === player.x && guard.y === player.y)) {
+    lives -= 1;
+    invulnerable = 1800;
+    score = Math.max(0, score - 100);
+    updateHud();
+    if (lives <= 0) {
+      running = false;
+      showOverlay('CONNECTION LOST', 'UPLINK FAILED', 'The security protocol terminated the final uplink.', 'RETRY');
+    } else {
+      loadLevel();
+      updateHud();
+    }
+  }
+}
+
+function checkExit() {
+  if (player.x !== exitCell.x || player.y !== exitCell.y) return;
+  if (collected < keys.length) {
+    document.getElementById('warningText').textContent = 'CORE LOCKED: KEYS REQUIRED';
+    return;
+  }
+  score += 1000 + lives * 200;
+  running = false;
+  updateHud();
+  showOverlay('ACCESS GRANTED', 'VAULT SECURED', `Level complete. Decryption score: ${score}.`, 'NEXT NODE');
+}
+
+function moveGuards() {
+  guardTick += 1;
+  if (guardTick % 7 !== 0) return;
+  for (const guard of guards) {
+    let nx = guard.x + guard.dx;
+    let ny = guard.y + guard.dy;
+    if (!isOpen(nx, ny)) {
+      if (guard.dx !== 0) {
+        guard.dx = 0;
+        guard.dy = guard.phase % 2 === 0 ? 1 : -1;
+      } else {
+        guard.dy = 0;
+        guard.dx = guard.phase % 2 === 0 ? 1 : -1;
+      }
+      guard.phase += 1;
+      nx = guard.x + guard.dx;
+      ny = guard.y + guard.dy;
+    }
+    if (isOpen(nx, ny)) {
+      guard.x = nx;
+      guard.y = ny;
+    }
+  }
+  checkHazards();
+  draw();
+}
+
+function loop(time) {
+  if (!running) return;
+  const delta = time - lastTime;
+  lastTime = time;
+  if (invulnerable > 0) invulnerable -= delta;
+  if (pulse > 0) pulse -= delta;
+  moveGuards();
+  requestAnimationFrame(loop);
+}
+
+function drawFloor(x, y) {
+  ctx.fillStyle = (x + y) % 2 ? '#0b2025' : '#0d252a';
+  ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
+  ctx.strokeStyle = 'rgba(102, 244, 255, 0.07)';
+  ctx.strokeRect(x * TILE + 1, y * TILE + 1, TILE - 2, TILE - 2);
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#071216';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  for (let y = 0; y < ROWS; y += 1) {
+    for (let x = 0; x < COLS; x += 1) {
+      if (grid[y][x] === '#') {
+        ctx.fillStyle = '#10272c';
+        ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
+        ctx.strokeStyle = 'rgba(102, 244, 255, 0.16)';
+        ctx.strokeRect(x * TILE + 2, y * TILE + 2, TILE - 4, TILE - 4);
+        ctx.fillStyle = 'rgba(102, 244, 255, 0.09)';
+        ctx.fillRect(x * TILE + 7, y * TILE + 7, TILE - 14, 3);
+      } else {
+        drawFloor(x, y);
+      }
+    }
+  }
+
+  drawExit();
+
+  for (const key of keys) {
+    if (!key.collected) drawKey(key.x, key.y);
+  }
+  for (const guard of guards) drawGuard(guard.x, guard.y);
+  drawPlayer();
+
+  if (pulse > 0) {
+    ctx.beginPath();
+    ctx.arc(player.x * TILE + TILE / 2, player.y * TILE + TILE / 2, 8 + (500 - pulse) / 8, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(102, 244, 255, ${pulse / 500})`;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+}
+
+function drawExit() {
+  const cx = exitCell.x * TILE + TILE / 2;
+  const cy = exitCell.y * TILE + TILE / 2;
+  const locked = collected < keys.length;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.strokeStyle = locked ? '#ff9e62' : '#66f4ff';
+  ctx.fillStyle = locked ? 'rgba(255, 158, 98, 0.12)' : 'rgba(102, 244, 255, 0.12)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(0, 0, 17, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-9, 2); ctx.lineTo(9, 2);
+  ctx.moveTo(0, 2); ctx.lineTo(0, 12);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawKey(x, y) {
+  const cx = x * TILE + TILE / 2;
+  const cy = y * TILE + TILE / 2;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.shadowColor = '#66f4ff';
+  ctx.shadowBlur = 12;
+  ctx.strokeStyle = '#66f4ff';
+  ctx.fillStyle = '#66f4ff';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(-5, -3, 7, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillRect(1, -5, 13, 4);
+  ctx.fillRect(8, -5, 4, 10);
+  ctx.restore();
+}
+
+function drawGuard(x, y) {
+  const cx = x * TILE + TILE / 2;
+  const cy = y * TILE + TILE / 2;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.shadowColor = '#ff9e62';
+  ctx.shadowBlur = 10;
+  ctx.fillStyle = '#ff9e62';
+  ctx.beginPath();
+  ctx.moveTo(0, -16); ctx.lineTo(13, -5); ctx.lineTo(10, 14); ctx.lineTo(-10, 14); ctx.lineTo(-13, -5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#4b2819';
+  ctx.fillRect(-7, -5, 14, 5);
+  ctx.restore();
+}
+
+function drawPlayer() {
+  const cx = player.x * TILE + TILE / 2;
+  const cy = player.y * TILE + TILE / 2;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.globalAlpha = invulnerable > 0 && Math.floor(invulnerable / 150) % 2 ? 0.35 : 1;
+  ctx.shadowColor = '#66f4ff';
+  ctx.shadowBlur = 14;
+  ctx.fillStyle = '#d5fdff';
+  ctx.beginPath();
+  ctx.arc(0, 0, 12, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#087b96';
+  ctx.beginPath();
+  ctx.arc(0, 0, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+const keyDirections = {
+  ArrowUp: [0, -1], w: [0, -1], W: [0, -1],
+  ArrowDown: [0, 1], s: [0, 1], S: [0, 1],
+  ArrowLeft: [-1, 0], a: [-1, 0], A: [-1, 0],
+  ArrowRight: [1, 0], d: [1, 0], D: [1, 0],
+};
+
+window.addEventListener('keydown', (event) => {
+  const direction = keyDirections[event.key];
+  if (direction) {
+    event.preventDefault();
+    movePlayer(direction[0], direction[1]);
+  }
+  if (event.code === 'Space') {
+    event.preventDefault();
+    if (running) {
+      pulse = 500;
+      draw();
+    }
+  }
+});
+
+startButton.addEventListener('click', () => {
+  if (overlayTitle.textContent === 'VAULT SECURED') {
+    level = 0;
+    lives = 3;
+    loadLevel();
+  } else if (overlayTitle.textContent === 'UPLINK FAILED') {
+    lives = 3;
+    score = 0;
+    loadLevel();
+  }
+  startGame();
+});
+
+resetButton.addEventListener('click', () => resetGame(true));
+
+loadLevel();
+draw();
+
+let observedResetNonce = 0;
+setInterval(async () => {
+  try {
+    const response = await fetch('./api/status', { cache: 'no-store' });
+    if (!response.ok) return;
+    const status = await response.json();
+    if (status.resetNonce !== observedResetNonce) {
+      observedResetNonce = status.resetNonce;
+      if (observedResetNonce > 0) resetGame(true);
+    }
+  } catch {
+    // The local canvas remains playable if the status endpoint is temporarily unavailable.
+  }
+}, 500);
